@@ -420,8 +420,49 @@ section('11. Vapengin pages: Jupiter 6500 and Jupiter Plus 13K');
     check(html['index.html'].includes(`<a href="${u}">`), `homepage footer links to ${u}`);
   }
   if (api) {
-    check(api.moreDevices.filter((d) => d.page).length === 2 && api.moreDevices.filter((d) => d.note === 'Pods from KSh 2,000').length === 2 && api.moreDevices.filter((d) => d.note).every((d) => d.page), 'homepage: only the two Vapengin cards carry "Pods from KSh 2,000"');
-    check(api.moreDevices.filter((d) => d.page).length === 2, 'homepage: exactly the two Vapengin cards carry a page link');
+    check(api.moreDevices.filter((d) => d.note === 'Pods from KSh 2,000').length === 2 && api.moreDevices.filter((d) => d.note).every((d) => d.page && d.page.startsWith('/vapengin-')), 'homepage: only the two Vapengin cards carry "Pods from KSh 2,000"');
+    check(api.moreDevices.filter((d) => d.page).length === 6, 'homepage: all six More devices cards carry a page link');
+  }
+}
+
+// ============ 12. Solo Bar / Lost Mary / Elfbar page ============
+section('12. Solo Bar, Lost Mary and Elfbar page');
+{
+  const slug = 'solo-bar-lost-mary-elfbar-kenya', f = `${slug}/index.html`, u = `/${slug}/`;
+  check(exists(f), `${f} exists`);
+  if (exists(f)) {
+    const src = html[f];
+    const PR = [['Solo Bar 50K', '50,000', '4,000', '4000'], ['Lost Mary MT 35K', '35,000', '3,700', '3700'], ['Elfbar Ice King 30K', '30,000', '3,700', '3700'], ['Elfbar Raya 25K', '25,000', '3,700', '3700']];
+    check(locs.includes(ORIGIN + u), 'solo-bar page: listed in sitemap.xml');
+    check((src.match(/<h1[\s>]/g) || []).length === 1, 'solo-bar page: exactly one H1');
+    const t = /<title>([^<]*)<\/title>/.exec(src)?.[1] || '', d = /<meta name="description" content="([^"]*)"/.exec(src)?.[1] || '';
+    check(t.length <= 62 && /Solo Bar/.test(t) && /Lost Mary/.test(t) && /Elfbar/.test(t), `solo-bar page: title <=62 chars (${t.length})`);
+    check(PR.every((p) => d.includes(p[2])) && d.length <= 160, 'solo-bar page: meta description has the prices, <=160 chars');
+    check(!Object.entries(html).some(([k, s]) => k !== f && (/<title>([^<]*)<\/title>/.exec(s)?.[1] === t || (/<meta name="description" content="([^"]*)"/.exec(s)?.[1] === d))), 'solo-bar page: unique title and description');
+    check(src.includes(`<link rel="canonical" href="${ORIGIN + u}">`) && src.includes(`property="og:url" content="${ORIGIN + u}"`) && /property="og:title"/.test(src) && /property="og:description"/.test(src), 'solo-bar page: canonical and Open Graph');
+    check(!/<img\b/i.test(src) && !/og:image/.test(src), 'solo-bar page: no images');
+    check(!/https?:\/\/(?!wa\.me|vapeloft\.co\.ke|schema\.org|fonts\.googleapis\.com|www\.sitemaps)/.test(src), 'solo-bar page: no hotlinks to other sites');
+    const lds = inlineScripts(src).filter((x) => /ld\+json/.test(x.attrs)).map((x) => JSON.parse(x.code));
+    const list = lds.find((j) => j['@type'] === 'ItemList'), faq = lds.find((j) => j['@type'] === 'FAQPage');
+    const els = list?.itemListElement || [];
+    check(els.length === 4, 'solo-bar page: ItemList has 4 items');
+    for (const [name, puffs, shown, n] of PR) {
+      check(src.includes(`<h2>${name}</h2>`), `solo-bar page: H2 for ${name}`);
+      check(src.includes(`KSh ${shown}`) && src.includes(`${puffs} puffs`), `solo-bar page: ${name} shows KSh ${shown} and ${puffs} puffs`);
+      const it = els.find((e) => e.item?.name === name)?.item;
+      const of = it?.offers;
+      check(it?.['@type'] === 'Product' && of?.['@type'] === 'Offer' && of.priceCurrency === 'KES' && of.price === n && /InStock$/.test(of.availability || ''), `solo-bar page: ${name} Product + Offer KES ${n}`);
+      const m = new RegExp(`<h2>${name}</h2>[\\s\\S]*?href="([^"]+)"[^>]*>Ask which flavours are in stock</a>`).exec(src)?.[1];
+      check(!!m, `solo-bar page: ${name} "Ask which flavours are in stock" button`);
+      if (m) { checkWa(m, `solo-bar ${name}`); const msg = decodeURIComponent(m.split('?text=')[1] || ''); check(msg.includes(name) && msg.includes(`KSh ${shown}`), `solo-bar page: ${name} WhatsApp message names product and price`); }
+    }
+    const nq = faq?.mainEntity?.length || 0;
+    check(nq >= 4 && nq <= 6 && (src.match(/<details class="faq">/g) || []).length === nq, `solo-bar page: FAQPage (${nq}, 4-6) matches visible FAQ`);
+    check(/<h2>Delivery<\/h2>/.test(src) && /from KSh 200, depending on distance/.test(src) && /courier or PSV/.test(src), 'solo-bar page: Delivery section has rider fee and courier facts');
+    for (const l of ['voom-70k-kenya', 'voom-orbis-15k-kenya', 'voom-aura-13k-pod-system-kenya', 'nine-star-bar-plus-kenya', 'vapengin-jupiter-6500-kenya', 'vapengin-jupiter-plus-13k-kenya', 'vape-delivery-nairobi', 'vape-delivery-kenya']) check(src.includes(`href="/${l}/"`), `solo-bar page: links to /${l}/`);
+    check(/Adults 18\+ only/.test(src) && /Nicotine is addictive/.test(src) && !/cure|treat|healthier|safer|quit smoking/i.test(src), 'solo-bar page: 18+/nicotine notice, no health claims');
+    for (const [k, s] of Object.entries(html)) if (k !== f) check(s.includes(`href="${u}"`), `${k}: links to ${u}`);
+    check(html['index.html'].split(`page:"${u}"`).length - 1 === 4, 'homepage: the four matching More devices cards link to the page');
   }
 }
 
