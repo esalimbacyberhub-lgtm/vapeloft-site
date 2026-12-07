@@ -617,6 +617,11 @@
             <a href="/vapengin-jupiter-6500-kenya/">Vapengin Jupiter 6500</a>
             <a href="/vapengin-jupiter-plus-13k-kenya/">Vapengin Jupiter Plus 13K</a>
             <a href="/solo-bar-lost-mary-elfbar-kenya/">Solo Bar, Lost Mary &amp; Elfbar</a>
+            <a href="/solo-bar-50k-kenya/">Solo Bar 50K</a>
+            <a href="/lost-mary-mt-35k-kenya/">Lost Mary MT 35K</a>
+            <a href="/elfbar-ice-king-30k-kenya/">Elfbar Ice King 30K</a>
+            <a href="/elfbar-raya-25k-kenya/">Elfbar Raya 25K</a>
+            <a href="/vapengin-eros-20k-kenya/">Vapengin Eros 20K</a>
           </div>
           <div class="footer-col">
             <h5>Delivery</h5>
@@ -772,10 +777,11 @@
   const moreDevices = [
     {name:"Vapengin 6,500 puffs", price:"KSh 2,950", page:"/vapengin-jupiter-6500-kenya/", note:"Pods from KSh 2,000"},
     {name:"Vapengin 13K puffs", price:"KSh 3,200", page:"/vapengin-jupiter-plus-13k-kenya/", note:"Pods from KSh 2,000"},
-    {name:"Lost Mary MT 35K", price:"KSh 3,700", page:"/solo-bar-lost-mary-elfbar-kenya/"},
-    {name:"Elfbar Ice King 30K", price:"KSh 3,700", page:"/solo-bar-lost-mary-elfbar-kenya/"},
-    {name:"Elfbar Raya 25K", price:"KSh 3,700", page:"/solo-bar-lost-mary-elfbar-kenya/"},
-    {name:"Solo Bar 50K", price:"KSh 4,000", page:"/solo-bar-lost-mary-elfbar-kenya/"}
+    {name:"Lost Mary MT 35K", price:"KSh 3,700", page:"/lost-mary-mt-35k-kenya/"},
+    {name:"Elfbar Ice King 30K", price:"KSh 3,700", page:"/elfbar-ice-king-30k-kenya/"},
+    {name:"Elfbar Raya 25K", price:"KSh 3,700", page:"/elfbar-raya-25k-kenya/"},
+    {name:"Solo Bar 50K", price:"KSh 4,000", page:"/solo-bar-50k-kenya/"},
+    {name:"Vapengin Eros 20K", price:"KSh 3,500", page:"/vapengin-eros-20k-kenya/", note:"Pod KSh 2,500"}
   ];
 
   // ---- WhatsApp helpers (every wa.me link on the page is built here or hand-encoded in the HTML)
@@ -1078,7 +1084,7 @@
       const more = document.createElement('a');
       more.className = 'order-btn';
       more.href = d.page;
-      more.innerHTML = d.note ? 'See flavours and details &rarr;' : 'See prices and details &rarr;';
+      more.innerHTML = 'See flavours and details &rarr;';
       card.querySelector('.card-body').appendChild(more);
     }
     moreGrid.appendChild(card);
