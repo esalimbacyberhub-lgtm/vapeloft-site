@@ -616,6 +616,7 @@
             <a href="/nine-star-bar-plus-kenya/">Nine Star Bar Plus</a>
             <a href="/vapengin-jupiter-6500-kenya/">Vapengin Jupiter 6500</a>
             <a href="/vapengin-jupiter-plus-13k-kenya/">Vapengin Jupiter Plus 13K</a>
+            <a href="/solo-bar-lost-mary-elfbar-kenya/">Solo Bar, Lost Mary &amp; Elfbar</a>
           </div>
           <div class="footer-col">
             <h5>Delivery</h5>
@@ -771,10 +772,10 @@
   const moreDevices = [
     {name:"Vapengin 6,500 puffs", price:"KSh 2,950", page:"/vapengin-jupiter-6500-kenya/", note:"Pods from KSh 2,000"},
     {name:"Vapengin 13K puffs", price:"KSh 3,200", page:"/vapengin-jupiter-plus-13k-kenya/", note:"Pods from KSh 2,000"},
-    {name:"Lost Mary MT 35K", price:"KSh 3,700"},
-    {name:"Elfbar Ice King 30K", price:"KSh 3,700"},
-    {name:"Elfbar Raya 25K", price:"KSh 3,700"},
-    {name:"Solo Bar 50K", price:"KSh 4,000"}
+    {name:"Lost Mary MT 35K", price:"KSh 3,700", page:"/solo-bar-lost-mary-elfbar-kenya/"},
+    {name:"Elfbar Ice King 30K", price:"KSh 3,700", page:"/solo-bar-lost-mary-elfbar-kenya/"},
+    {name:"Elfbar Raya 25K", price:"KSh 3,700", page:"/solo-bar-lost-mary-elfbar-kenya/"},
+    {name:"Solo Bar 50K", price:"KSh 4,000", page:"/solo-bar-lost-mary-elfbar-kenya/"}
   ];
 
   // ---- WhatsApp helpers (every wa.me link on the page is built here or hand-encoded in the HTML)
@@ -1077,7 +1078,7 @@
       const more = document.createElement('a');
       more.className = 'order-btn';
       more.href = d.page;
-      more.innerHTML = 'See flavours and details &rarr;';
+      more.innerHTML = d.note ? 'See flavours and details &rarr;' : 'See prices and details &rarr;';
       card.querySelector('.card-body').appendChild(more);
     }
     moreGrid.appendChild(card);
