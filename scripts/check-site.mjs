@@ -330,8 +330,8 @@ section('10. Price consistency (no stale prices, expected prices everywhere)');
       check(ps.length > 0 && ps.every((p) => p.price === price), `homepage data: every ${dev} flavour is ${price ?? 'Ask on WhatsApp'}`);
     }
     const md = Object.fromEntries(api.moreDevices.map((d) => [d.name, d.price]));
-    const WANT = { 'Vapengin 6,500 puffs': 'KSh 2,950', 'Vapengin 13K puffs': 'KSh 3,200', 'Lost Mary MT 35K': 'KSh 3,700', 'Elfbar Ice King 30K': 'KSh 3,700', 'Elfbar Raya 25K': 'KSh 3,700', 'Solo Bar 50K': 'KSh 4,000' };
-    check(JSON.stringify(md) === JSON.stringify(WANT), 'More devices: exact names and prices (no VOOM 20K cards)');
+    const WANT = { 'Vapengin 6,500 puffs': 'KSh 2,950', 'Vapengin 13K puffs': 'KSh 3,200', 'Lost Mary MT 35K': 'KSh 3,700', 'Elfbar Ice King 30K': 'KSh 3,700', 'Elfbar Raya 25K': 'KSh 3,700', 'Solo Bar 50K': 'KSh 4,000', 'Vapengin Eros 20K': 'KSh 3,500' };
+    check(JSON.stringify(md) === JSON.stringify(WANT), 'More devices: exact names and prices (no VOOM 20K cards, Eros added)');
   }
   // [stale regex, description] searched in every page's source, including encoded WhatsApp links
   const STALE = [
@@ -421,49 +421,117 @@ section('11. Vapengin pages: Jupiter 6500 and Jupiter Plus 13K');
   }
   if (api) {
     check(api.moreDevices.filter((d) => d.note === 'Pods from KSh 2,000').length === 2 && api.moreDevices.filter((d) => d.note).every((d) => d.page && d.page.startsWith('/vapengin-')), 'homepage: only the two Vapengin cards carry "Pods from KSh 2,000"');
-    check(api.moreDevices.filter((d) => d.page).length === 6, 'homepage: all six More devices cards carry a page link');
+    check(api.moreDevices.filter((d) => d.page).length === 7, 'homepage: all seven More devices cards carry a page link');
   }
 }
 
-// ============ 12. Solo Bar / Lost Mary / Elfbar page ============
-section('12. Solo Bar, Lost Mary and Elfbar page');
+// ============ 12. Hub page (Solo Bar / Lost Mary / Elfbar) ============
+section('12. Hub page: Solo Bar, Lost Mary, Elfbar');
+const NEWP = {
+  'solo-bar-50k-kenya': { name: 'Solo Bar 50K', brand: 'Solo Bar', price: '4000', shown: 'KSh 4,000', flavours: 13, card: 'Solo Bar 50K' },
+  'lost-mary-mt-35k-kenya': { name: 'Lost Mary MT 35K', brand: 'Lost Mary', price: '3700', shown: 'KSh 3,700', flavours: 9, card: 'Lost Mary MT 35K' },
+  'elfbar-ice-king-30k-kenya': { name: 'Elfbar Ice King 30K', brand: 'Elfbar', price: '3700', shown: 'KSh 3,700', flavours: 15, card: 'Elfbar Ice King 30K' },
+  'elfbar-raya-25k-kenya': { name: 'Elfbar Raya 25K', brand: 'Elfbar', price: '3700', shown: 'KSh 3,700', flavours: 10, card: 'Elfbar Raya 25K' },
+  'vapengin-eros-20k-kenya': { name: 'Vapengin Eros 20K', brand: 'Vapengin', price: '3500', shown: 'KSh 3,500', pod: { price: '2500', shown: 'KSh 2,500' }, flavours: 14, card: 'Vapengin Eros 20K' },
+};
 {
   const slug = 'solo-bar-lost-mary-elfbar-kenya', f = `${slug}/index.html`, u = `/${slug}/`;
   check(exists(f), `${f} exists`);
   if (exists(f)) {
     const src = html[f];
-    const PR = [['Solo Bar 50K', '50,000', '4,000', '4000'], ['Lost Mary MT 35K', '35,000', '3,700', '3700'], ['Elfbar Ice King 30K', '30,000', '3,700', '3700'], ['Elfbar Raya 25K', '25,000', '3,700', '3700']];
-    check(locs.includes(ORIGIN + u), 'solo-bar page: listed in sitemap.xml');
-    check((src.match(/<h1[\s>]/g) || []).length === 1, 'solo-bar page: exactly one H1');
+    check(locs.includes(ORIGIN + u), 'hub: listed in sitemap.xml');
+    check((src.match(/<h1[\s>]/g) || []).length === 1, 'hub: exactly one H1');
     const t = /<title>([^<]*)<\/title>/.exec(src)?.[1] || '', d = /<meta name="description" content="([^"]*)"/.exec(src)?.[1] || '';
-    check(t.length <= 62 && /Solo Bar/.test(t) && /Lost Mary/.test(t) && /Elfbar/.test(t), `solo-bar page: title <=62 chars (${t.length})`);
-    check(PR.every((p) => d.includes(p[2])) && d.length <= 160, 'solo-bar page: meta description has the prices, <=160 chars');
-    check(!Object.entries(html).some(([k, s]) => k !== f && (/<title>([^<]*)<\/title>/.exec(s)?.[1] === t || (/<meta name="description" content="([^"]*)"/.exec(s)?.[1] === d))), 'solo-bar page: unique title and description');
-    check(src.includes(`<link rel="canonical" href="${ORIGIN + u}">`) && src.includes(`property="og:url" content="${ORIGIN + u}"`) && /property="og:title"/.test(src) && /property="og:description"/.test(src), 'solo-bar page: canonical and Open Graph');
-    check(!/<img\b/i.test(src) && !/og:image/.test(src), 'solo-bar page: no images');
-    check(!/https?:\/\/(?!wa\.me|vapeloft\.co\.ke|schema\.org|fonts\.googleapis\.com|www\.sitemaps)/.test(src), 'solo-bar page: no hotlinks to other sites');
+    check(t.length <= 62 && t.length > 0 && d.length <= 160, `hub: title <=62 (${t.length}) and description <=160 (${d.length})`);
+    check(!Object.entries(html).some(([k, s2]) => k !== f && (/<title>([^<]*)<\/title>/.exec(s2)?.[1] === t || /<meta name="description" content="([^"]*)"/.exec(s2)?.[1] === d)), 'hub: unique title and description');
+    check(src.includes(`<link rel="canonical" href="${ORIGIN + u}">`) && src.includes(`property="og:url" content="${ORIGIN + u}"`) && /property="og:title"/.test(src) && /property="og:description"/.test(src), 'hub: canonical and Open Graph');
+    check(!/<img\b/i.test(src) && !/og:image/.test(src), 'hub: no images');
     const lds = inlineScripts(src).filter((x) => /ld\+json/.test(x.attrs)).map((x) => JSON.parse(x.code));
     const list = lds.find((j) => j['@type'] === 'ItemList'), faq = lds.find((j) => j['@type'] === 'FAQPage');
-    const els = list?.itemListElement || [];
-    check(els.length === 4, 'solo-bar page: ItemList has 4 items');
-    for (const [name, puffs, shown, n] of PR) {
-      check(src.includes(`<h2>${name}</h2>`), `solo-bar page: H2 for ${name}`);
-      check(src.includes(`KSh ${shown}`) && src.includes(`${puffs} puffs`), `solo-bar page: ${name} shows KSh ${shown} and ${puffs} puffs`);
-      const it = els.find((e) => e.item?.name === name)?.item;
-      const of = it?.offers;
-      check(it?.['@type'] === 'Product' && of?.['@type'] === 'Offer' && of.priceCurrency === 'KES' && of.price === n && /InStock$/.test(of.availability || ''), `solo-bar page: ${name} Product + Offer KES ${n}`);
-      const m = new RegExp(`<h2>${name}</h2>[\\s\\S]*?href="([^"]+)"[^>]*>Ask which flavours are in stock</a>`).exec(src)?.[1];
-      check(!!m, `solo-bar page: ${name} "Ask which flavours are in stock" button`);
-      if (m) { checkWa(m, `solo-bar ${name}`); const msg = decodeURIComponent(m.split('?text=')[1] || ''); check(msg.includes(name) && msg.includes(`KSh ${shown}`), `solo-bar page: ${name} WhatsApp message names product and price`); }
-    }
+    check((list?.itemListElement || []).length === 7 && !/"Offer"|"Product"/.test(JSON.stringify(list || {})), 'hub: ItemList of 7 links, no duplicate Product/Offer markup');
+    const cardsHub = [...src.matchAll(/<li class="card fl"><strong><a href="(\/[^"]+\/)">([^<]+)<\/a><\/strong><span>([^<]*)<\/span>/g)];
+    check(cardsHub.length === 7, 'hub: one line per product (7)');
+    const want = { ...Object.fromEntries(Object.entries(NEWP).map(([k, v]) => [`/${k}/`, v.shown])), '/vapengin-jupiter-plus-13k-kenya/': 'KSh 3,200', '/vapengin-jupiter-6500-kenya/': 'KSh 2,950' };
+    for (const [, href, nm, line] of cardsHub) check(want[href] && line.includes(want[href]), `hub: ${nm} links to ${href} and shows ${want[href]}`);
+    check(!/<h2>(Solo Bar 50K|Lost Mary MT 35K|Elfbar Ice King 30K|Elfbar Raya 25K)<\/h2>/.test(src) && !/>Order on WhatsApp<\/a>/.test(src), 'hub: does not repeat the product pages (no per-product sections or flavour order buttons)');
     const nq = faq?.mainEntity?.length || 0;
-    check(nq >= 4 && nq <= 6 && (src.match(/<details class="faq">/g) || []).length === nq, `solo-bar page: FAQPage (${nq}, 4-6) matches visible FAQ`);
-    check(/<h2>Delivery<\/h2>/.test(src) && /from KSh 200, depending on distance/.test(src) && /courier or PSV/.test(src), 'solo-bar page: Delivery section has rider fee and courier facts');
-    for (const l of ['voom-70k-kenya', 'voom-orbis-15k-kenya', 'voom-aura-13k-pod-system-kenya', 'nine-star-bar-plus-kenya', 'vapengin-jupiter-6500-kenya', 'vapengin-jupiter-plus-13k-kenya', 'vape-delivery-nairobi', 'vape-delivery-kenya']) check(src.includes(`href="/${l}/"`), `solo-bar page: links to /${l}/`);
-    check(/Adults 18\+ only/.test(src) && /Nicotine is addictive/.test(src) && !/cure|treat|healthier|safer|quit smoking/i.test(src), 'solo-bar page: 18+/nicotine notice, no health claims');
-    for (const [k, s] of Object.entries(html)) if (k !== f) check(s.includes(`href="${u}"`), `${k}: links to ${u}`);
-    check(html['index.html'].split(`page:"${u}"`).length - 1 === 4, 'homepage: the four matching More devices cards link to the page');
+    check(nq >= 4 && nq <= 6 && (src.match(/<details class="faq">/g) || []).length === nq, `hub: FAQPage (${nq}, 4-6) matches visible FAQ`);
+    check(/<h2>Delivery<\/h2>/.test(src) && /from KSh 200, depending on distance/.test(src) && /courier or PSV/.test(src), 'hub: Delivery section');
+    check(/Adults 18\+ only/.test(src) && /Nicotine is addictive/.test(src) && !/cure|treat|healthier|safer|quit smoking/i.test(src), 'hub: 18+/nicotine notice, no health claims');
+    for (const [k, s2] of Object.entries(html)) if (k !== f) check(s2.includes(`href="${u}"`), `${k}: links to hub ${u}`);
   }
+}
+
+// ============ 13. Five brand/product pages ============
+section('13. Solo Bar, Lost Mary, Elfbar Ice King, Elfbar Raya and Vapengin Eros pages');
+{
+  for (const [slug, v] of Object.entries(NEWP)) {
+    const f = `${slug}/index.html`, u = `/${slug}/`, eros = !!v.pod;
+    check(exists(f), `${f} exists`);
+    if (!exists(f)) continue;
+    const src = html[f];
+    check(locs.includes(ORIGIN + u), `${slug}: listed in sitemap.xml`);
+    check((src.match(/<h1[\s>]/g) || []).length === 1 && src.includes(`<h1>${v.name} vape in Kenya</h1>`), `${slug}: one H1 naming the product`);
+    const t = /<title>([^<]*)<\/title>/.exec(src)?.[1] || '', d = /<meta name="description" content="([^"]*)"/.exec(src)?.[1] || '';
+    check(t.startsWith(`${v.name} Price in Kenya`) && t.endsWith('| Vape Loft') && t.length <= 60, `${slug}: title "${t}" (${t.length}, <=60)`);
+    check(d.includes(v.shown) && d.length <= 160, `${slug}: meta description includes ${v.shown}, <=160 chars`);
+    check(!Object.entries(html).some(([k, s2]) => k !== f && (/<title>([^<]*)<\/title>/.exec(s2)?.[1] === t || /<meta name="description" content="([^"]*)"/.exec(s2)?.[1] === d)), `${slug}: unique title and description`);
+    check(src.includes(`<link rel="canonical" href="${ORIGIN + u}">`) && src.includes(`property="og:url" content="${ORIGIN + u}"`) && /property="og:title"/.test(src) && /property="og:description"/.test(src), `${slug}: canonical and Open Graph`);
+    check(!/<img\b/i.test(src) && !/og:image/.test(src), `${slug}: no images`);
+    check(!/https?:\/\/(?!wa\.me|vapeloft\.co\.ke|schema\.org|fonts\.googleapis\.com|www\.sitemaps)/.test(src), `${slug}: no hotlinks to other sites`);
+    // flavour cards
+    const cards = [...src.matchAll(/<li class="card fl"[^>]*>(.*?)<\/li>/g)].map((m) => m[1]);
+    check(cards.length === v.flavours, `${slug}: ${cards.length} flavour cards (expected ${v.flavours})`);
+    const names = cards.map((c) => /<strong>([^<]+)<\/strong>/.exec(c)?.[1].replace(/&amp;/g, '&'));
+    check(new Set(names).size === v.flavours && names.every(Boolean), `${slug}: flavour names are unique`);
+    check((src.match(/class="card fl" style="--acc:#[0-9a-fA-F]{6}"/g) || []).length === v.flavours, `${slug}: every card has a colour accent`);
+    let badMsg = 0, btns = 0;
+    cards.forEach((c, i) => {
+      for (const [, url, label] of c.matchAll(/href="([^"]+)"[^>]*>(Order[^<]*on WhatsApp)<\/a>/g)) {
+        btns++; checkWa(url, `${slug} ${names[i]}`);
+        const msg = decodeURIComponent(url.split('?text=')[1] || '');
+        const price = eros ? (/pod/i.test(label) ? v.pod.shown : v.shown) : v.shown;
+        if (!(msg.includes(v.name) && msg.includes(names[i]) && msg.includes(price))) badMsg++;
+      }
+    });
+    check(btns === v.flavours * (eros ? 2 : 1), `${slug}: ${btns} Order on WhatsApp buttons (${eros ? 'device and pod' : 'one'} per flavour)`);
+    check(badMsg === 0, `${slug}: every WhatsApp message names product, flavour and price`);
+    // prices shown
+    check(src.includes(v.shown) && (!eros || src.includes(v.pod.shown)), `${slug}: page shows ${v.shown}${eros ? ' and ' + v.pod.shown : ''}`);
+    // JSON-LD
+    const lds = inlineScripts(src).filter((x) => /ld\+json/.test(x.attrs)).map((x) => JSON.parse(x.code));
+    const prod = lds.find((j) => j['@type'] === 'Product'), faq = lds.find((j) => j['@type'] === 'FAQPage');
+    check(prod?.name === v.name && prod?.brand?.name === v.brand, `${slug}: Product JSON-LD name and brand ${v.brand}`);
+    const offers = [].concat(prod?.offers || []);
+    check(offers.length === (eros ? 2 : 1) && offers.every((x) => x['@type'] === 'Offer' && x.priceCurrency === 'KES' && /InStock$/.test(x.availability || '') && x.url === ORIGIN + u), `${slug}: ${offers.length} Offer(s), KES, InStock`);
+    check(offers.some((x) => x.price === v.price) && (!eros || offers.some((x) => x.price === v.pod.price)), `${slug}: Offer price ${v.price}${eros ? ' and pod ' + v.pod.price : ''}`);
+    check(JSON.stringify(prod || {}).includes(`${v.flavours} `), `${slug}: JSON-LD description states ${v.flavours} flavours`);
+    const nq = faq?.mainEntity?.length || 0;
+    check(nq >= 4 && nq <= 6 && (src.match(/<details class="faq">/g) || []).length === nq, `${slug}: FAQPage (${nq}, 4-6) matches visible FAQ`);
+    const fq = (faq?.mainEntity || []).find((q) => /flavours does/.test(q.name))?.acceptedAnswer.text || '';
+    check(names.every((n) => fq.includes(n)), `${slug}: flavour FAQ lists all ${v.flavours} flavours`);
+    check(/<h2>Delivery<\/h2>/.test(src) && /from KSh 200, depending on distance/.test(src) && /courier or PSV/.test(src), `${slug}: Delivery section has rider fee and courier facts`);
+    // links
+    const oth = Object.keys(NEWP).filter((k) => k !== slug);
+    for (const l of [...oth, 'solo-bar-lost-mary-elfbar-kenya', 'vapengin-jupiter-6500-kenya', 'vapengin-jupiter-plus-13k-kenya', 'vape-delivery-nairobi', 'vape-delivery-kenya', 'vapes-kenya', 'vapes-nairobi']) check(src.includes(`href="/${l}/"`), `${slug}: links to /${l}/`);
+    check(src.includes('href="/"'), `${slug}: links to homepage`);
+    for (const [k, s2] of Object.entries(html)) if (k !== f) { const foot = s2.slice(s2.search(/<footer|footer-links/)); check(foot.includes(`href="${u}"`), `${k}: footer links to ${u}`); }
+    check(/Adults 18\+ only/.test(src) && /Nicotine is addictive/.test(src) && !/cure|treat|healthier|safer|quit smoking/i.test(src), `${slug}: 18+/nicotine notice, no health claims`);
+    // homepage card
+    check(html['index.html'].includes(`name:"${v.card}"`) && html['index.html'].includes(`page:"${u}"`), `homepage More devices card "${v.card}" links to ${u}`);
+    if (eros) {
+      check(/up to 20,000 puffs/.test(src) && !/\b(?:mAh|watt|ml\b|nicotine strength|50mg|20mg|battery capacity)/i.test(src.replace(/Nicotine is addictive|Contains nicotine|nicotine vaping/gi, '')), `${slug}: "up to 20,000 puffs" and no invented specs`);
+      check(/<h2>Replacement pods<\/h2>/.test(src) && src.includes(`replacement pod is ${v.pod.shown}`), `${slug}: Replacement pods section shows ${v.pod.shown}`);
+      const pb = /href="([^"]+)"[^>]*>Order a pod on WhatsApp<\/a>/.exec(src)?.[1];
+      check(!!pb && decodeURIComponent(pb.split('?text=')[1] || '').includes(v.pod.shown), `${slug}: "Order a pod on WhatsApp" names ${v.pod.shown}`);
+      check((faq?.mainEntity || []).some((q) => q.name === 'Can I buy just a pod?' && q.acceptedAnswer.text.includes(v.pod.shown)) && src.includes('<summary>Can I buy just a pod?</summary>'), `${slug}: pod FAQ (JSON-LD and visible)`);
+      check((faq?.mainEntity || []).some((q) => q.name === 'Is it Vapegin or Vapengin?'), `${slug}: FAQ answers Vapegin vs Vapengin`);
+    }
+    if (v.brand === 'Elfbar') check((faq?.mainEntity || []).some((q) => q.name === 'Is it Elfbar or Elf Bar?') && src.includes('<summary>Is it Elfbar or Elf Bar?</summary>'), `${slug}: FAQ on Elfbar / Elf Bar naming`);
+  }
+  check(html['index.html'].split('page:"/solo-bar-lost-mary-elfbar-kenya/"').length === 1, 'homepage: no More devices card points to the hub any more');
+  const ice = html['elfbar-ice-king-30k-kenya/index.html'] || '';
+  check(ice.includes('<strong>Cherry Pomegranate</strong>') && ice.indexOf('<strong>Cherry Pomegranate</strong>') > ice.indexOf('<strong>Blue Razz Ice</strong>') && ice.indexOf('<strong>Cherry Pomegranate</strong>') < ice.indexOf('<strong>Elfbull</strong>'), 'ice king: flavour #4 is in position 4');
 }
 
 console.log(`\n${failures ? 'FAILED' : 'PASSED'}: ${passes} checks passed, ${failures} failed`);
