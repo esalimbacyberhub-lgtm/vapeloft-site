@@ -26,6 +26,7 @@ const pages = ['index.html'];
 for (const d of fs.readdirSync(ROOT, { withFileTypes: true })) {
   if (d.isDirectory() && !d.name.startsWith('.') && d.name !== 'scripts' && exists(`${d.name}/index.html`)) pages.push(`${d.name}/index.html`);
 }
+for (const g of ['disposable-vs-pod-system', 'what-do-puff-counts-mean', 'order-vapes-in-kenya']) if (exists(`guides/${g}/index.html`)) pages.push(`guides/${g}/index.html`);
 const urlPathOf = (file) => '/' + file.replace(/index\.html$/, '');
 const html = Object.fromEntries(pages.map((p) => [p, read(p)]));
 
@@ -351,7 +352,7 @@ section('10. Price consistency (no stale prices, expected prices everywhere)');
     const src = html[f];
     if (typeof src !== 'string') continue;
     for (const [re, why] of STALE) {
-      if (/old Orbis price|old JSON-LD price/.test(why) && f.startsWith('vapengin-')) continue; // KSh 2,000 / 2000 is the Jupiter 2 pod price there (checked in section 11)
+      if (/old Orbis price|old JSON-LD price/.test(why) && (f.startsWith('vapengin-') || f.startsWith('guides/'))) continue; // KSh 2,000 / 2000 is the Jupiter 2 pod price there (checked in section 11)
       if (/misspelt brand/.test(why) && f.startsWith('vapengin-')) continue; // the Vapengin FAQ answers the Vapegin search
       check(!re.test(src), `${f}: no ${why}`);
     }
@@ -532,6 +533,72 @@ section('13. Solo Bar, Lost Mary, Elfbar Ice King, Elfbar Raya and Vapengin Eros
   check(html['index.html'].split('page:"/solo-bar-lost-mary-elfbar-kenya/"').length === 1, 'homepage: no More devices card points to the hub any more');
   const ice = html['elfbar-ice-king-30k-kenya/index.html'] || '';
   check(ice.includes('<strong>Cherry Pomegranate</strong>') && ice.indexOf('<strong>Cherry Pomegranate</strong>') > ice.indexOf('<strong>Blue Razz Ice</strong>') && ice.indexOf('<strong>Cherry Pomegranate</strong>') < ice.indexOf('<strong>Elfbull</strong>'), 'ice king: flavour #4 is in position 4');
+}
+
+
+// ============ 14. Buyer guides ============
+section('14. Buyer guides (/guides/)');
+{
+  const G = ['disposable-vs-pod-system', 'what-do-puff-counts-mean', 'order-vapes-in-kenya'];
+  const BANNED = /\b(safer|safe|quit|quitting|cessation|healthy|healthier|health|cure|cures|treat|treatment|medical|doctor|harmless|harm reduction)\b/i;
+  const FORBIDDEN_SPECS = /(?:\bmAh|\bwatts?\b|\d+\s*ml\b|\d+\s*mg\b|nicotine strength|\d+%\s*nicotine)/i;
+  const expectLinks = {
+    'disposable-vs-pod-system': ['voom-orbis-15k-kenya', 'voom-70k-kenya', 'voom-aura-13k-pod-system-kenya', 'vapengin-jupiter-6500-kenya', 'vapengin-jupiter-plus-13k-kenya', 'vapengin-eros-20k-kenya', 'nine-star-bar-plus-kenya'],
+    'what-do-puff-counts-mean': ['voom-70k-kenya', 'solo-bar-50k-kenya', 'lost-mary-mt-35k-kenya', 'elfbar-ice-king-30k-kenya', 'elfbar-raya-25k-kenya', 'vapengin-eros-20k-kenya', 'nine-star-bar-plus-kenya', 'voom-orbis-15k-kenya', 'vapengin-jupiter-plus-13k-kenya', 'voom-aura-13k-pod-system-kenya', 'vapengin-jupiter-6500-kenya'],
+    'order-vapes-in-kenya': ['vape-delivery-nairobi', 'vape-delivery-kenya', 'voom-70k-kenya'],
+  };
+  const strip = (x) => x.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  for (const g of G) {
+    const f = `guides/${g}/index.html`, u = `/guides/${g}/`;
+    check(exists(f), `${f} exists`);
+    if (!exists(f)) continue;
+    const src = html[f];
+    check(locs.includes(ORIGIN + u), `${g}: listed in sitemap.xml`);
+    check((src.match(/<h1[\s>]/g) || []).length === 1, `${g}: exactly one H1`);
+    check((src.match(/<h2[\s>]/g) || []).length >= 3, `${g}: has clear H2 sections`);
+    const t = /<title>([^<]*)<\/title>/.exec(src)?.[1] || '', d = /<meta name="description" content="([^"]*)"/.exec(src)?.[1] || '';
+    check(t.length > 0 && t.length <= 60 && d.length >= 50 && d.length <= 160, `${g}: title <=60 (${t.length}) and description <=160 (${d.length})`);
+    check(!Object.entries(html).some(([k, s2]) => k !== f && (/<title>([^<]*)<\/title>/.exec(s2)?.[1] === t || /<meta name="description" content="([^"]*)"/.exec(s2)?.[1] === d)), `${g}: unique title and description`);
+    check(src.includes(`<link rel="canonical" href="${ORIGIN + u}">`) && src.includes(`property="og:url" content="${ORIGIN + u}"`) && /property="og:title"/.test(src) && /property="og:description"/.test(src) && /property="og:type"/.test(src), `${g}: canonical and Open Graph tags`);
+    check(!/<img\b/i.test(src) && !/og:image/.test(src), `${g}: no images`);
+    check(!/https?:\/\/(?!wa\.me|vapeloft\.co\.ke|schema\.org|fonts\.googleapis\.com|www\.sitemaps)/.test(src), `${g}: no hotlinks to other sites`);
+    const lds = inlineScripts(src).filter((x) => /ld\+json/.test(x.attrs)).map((x) => JSON.parse(x.code));
+    const art = lds.find((j) => j['@type'] === 'Article'), faq = lds.find((j) => j['@type'] === 'FAQPage');
+    check(art?.headline === /<h1>([^<]*)<\/h1>/.exec(src)?.[1].replace(/&amp;/g, '&') && art?.datePublished === '2026-12-09' && art?.author?.name === 'Vape Loft' && art?.publisher?.name === 'Vape Loft', `${g}: Article JSON-LD (headline, datePublished 2026-12-09, author and publisher Vape Loft)`);
+    const nq = faq?.mainEntity?.length || 0;
+    check(nq >= 3 && nq <= 5 && (src.match(/<details class="faq">/g) || []).length === nq, `${g}: FAQPage (${nq}, 3-5) matches visible FAQ`);
+    check((faq?.mainEntity || []).every((q) => src.includes(`<summary>${q.name.replace(/&/g, '&amp;')}</summary>`) && src.includes(q.acceptedAnswer.text.replace(/&/g, '&amp;'))), `${g}: FAQ JSON-LD text appears on the page`);
+    const waBtn = [...src.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"[^>]*>Ask on WhatsApp<\/a>/g)];
+    check(waBtn.length >= 1, `${g}: has an "Ask on WhatsApp" button`);
+    for (const [, url] of waBtn) check(url.startsWith(`https://wa.me/${WA_NUMBER}`), `${g}: Ask on WhatsApp uses ${WA_NUMBER}`);
+    for (const l of expectLinks[g]) check(src.includes(`href="/${l}/"`), `${g}: links to /${l}/`);
+    for (const o of G.filter((x) => x !== g)) check(src.includes(`href="/guides/${o}/"`), `${g}: links to guide /guides/${o}/`);
+    check(src.includes('href="/"'), `${g}: links to homepage`);
+    const foot = src.slice(src.search(/<footer/));
+    for (const o of G) check(foot.includes(`href="/guides/${o}/"`), `${g}: footer links to /guides/${o}/`);
+    check(/Adults 18\+ only/.test(src) && /Nicotine is addictive/.test(src) && /id="gate"/.test(src), `${g}: 18+/nicotine notice and age gate`);
+    const text = strip(src).replace(/<[^>]+>/g, ' ') + ' ' + lds.map((j) => JSON.stringify(j)).join(' ');
+    const bad = BANNED.exec(text);
+    check(!bad, `${g}: no banned health phrases${bad ? ' (found "' + bad[0] + '")' : ''}`);
+    const badSpec = FORBIDDEN_SPECS.exec(text);
+    check(!badSpec, `${g}: no nicotine strengths or battery specs${badSpec ? ' (found "' + badSpec[0] + '")' : ''}`);
+    check(!/\b\d+\s*(?:minutes?|hours?|days?)\b/i.test(text.replace(/9AM to 11:30PM/g, '')), `${g}: no delivery times quoted`);
+  }
+  const pg = html['guides/what-do-puff-counts-mean/index.html'] || '';
+  const priceFacts = { 'voom-70k-kenya': 'KSh 3,500', 'solo-bar-50k-kenya': 'KSh 4,000', 'lost-mary-mt-35k-kenya': 'KSh 3,700', 'elfbar-ice-king-30k-kenya': 'KSh 3,700', 'elfbar-raya-25k-kenya': 'KSh 3,700', 'vapengin-eros-20k-kenya': 'KSh 3,500', 'nine-star-bar-plus-kenya': 'KSh 2,800', 'voom-orbis-15k-kenya': 'KSh 1,500', 'vapengin-jupiter-plus-13k-kenya': 'KSh 3,200', 'voom-aura-13k-pod-system-kenya': 'KSh 2,500', 'vapengin-jupiter-6500-kenya': 'KSh 2,950' };
+  for (const [slug, price] of Object.entries(priceFacts)) {
+    const row = new RegExp(`<tr><td><a href="/${slug}/">[^<]*</a></td>.*?</tr>`).exec(pg)?.[0] || '';
+    check(row.includes(price) && (html[`${slug}/index.html`] || '').includes(price), `puff table: ${slug} row shows ${price}, matching its product page`);
+  }
+  const ord = html['guides/order-vapes-in-kenya/index.html'] || '';
+  check(/from KSh 200, depending on distance/.test(ord) && /You pay on delivery/.test(ord) && /courier or PSV/.test(ord) && /Payment is made first/.test(ord) && /receipt/.test(ord) && /no minimum order/i.test(ord), 'order guide: uses the delivery facts from the site');
+  const home = html['index.html'];
+  const gl = home.slice(home.indexOf('Guides: '), home.indexOf('Guides: ') + 700);
+  for (const g of G) {
+    check(gl.includes(`href="/guides/${g}/"`), `homepage: Guides line links to /guides/${g}/`);
+    check(home.slice(home.indexOf('<footer')).includes(`href="/guides/${g}/"`), `homepage: footer links to /guides/${g}/`);
+    for (const [k, s2] of Object.entries(html)) if (!k.startsWith('guides/') && k !== 'index.html') check(s2.slice(s2.search(/<footer/)).includes(`href="/guides/${g}/"`), `${k}: footer links to /guides/${g}/`);
+  }
 }
 
 console.log(`\n${failures ? 'FAILED' : 'PASSED'}: ${passes} checks passed, ${failures} failed`);
